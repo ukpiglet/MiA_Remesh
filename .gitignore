@@ -1,0 +1,8 @@
+*
+!.gitignore
+!README.md
+
+!Classes/
+!Classes/**
+
+!make.ini
