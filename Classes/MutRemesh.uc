@@ -28,25 +28,18 @@ struct PickupBaseChange
 var array<PickupBaseChange> PickupBaseChanges;
 var config array<PickupChange> PickupChanges;
 
-// Temp hack as AmbientGlow is not replicating!
-var String UnlitClassName[64];
-var int UnlitClasses;
-
 // Variables
 var config bool Pickups, PickupBases, MediumHealthHolo, ShieldHolo, SuperShieldHolo, UDamageHolo, CandyCanes, Debug;
 
 replication
 {
 	reliable if (Role == ROLE_Authority)
-		Pickups, PickupBases, MediumHealthHolo, ShieldHolo, SuperShieldHolo, UDamageHolo, CandyCanes, Debug, 
-
-		// Temp hack as AmbientGlow is not replicating!
-		UnlitClasses, UnlitClassName;
+		Pickups, PickupBases, MediumHealthHolo, ShieldHolo, SuperShieldHolo, UDamageHolo, CandyCanes, Debug;
 }
 
 simulated function PostBeginPlay()
 {
-	local int i;
+	//local int i;
 
 	Super.PostBeginPlay();
 	
@@ -91,16 +84,6 @@ simulated function PostBeginPlay()
 			PickupChanges[5].NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamageHologram';
 			PickupChanges[5].bNoGlow=true;
 		}
-
-		// Temp hack as AmbientGlow is not replicating!
-		for (i=0; i < PickupChanges.Length; i++)
-		{
-			if (PickupChanges[i].bNoGlow)
-			{
-				UnlitClassName[UnlitClasses] = string(PickupChanges[i].PickupClass);
-				UnlitClasses++;
-			}
-		}
 	}
 	else
 	{
@@ -122,20 +105,17 @@ simulated function PostNetBeginPlay()
 	{
 		if (PickupBases )
 			UpdatePickupBases();
-
-		// Temp hack as AmbientGlow is not replicating!
-		SetTimer(3, false);
 	}
 }
 
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 {
 	if( Pickups && Pickup(Other)!=None )
-		UpdatePickup(Other);
+		UpdatePickup(Pickup(Other));
 	return true;
 }
 
-final function UpdatePickup( Actor P )
+final function UpdatePickup( Pickup P )
 {
 	local int i;
 
@@ -145,30 +125,12 @@ final function UpdatePickup( Actor P )
 		{
 			if( P.StaticMesh != PickupChanges[i].NewMesh && PickupChanges[i].NewMesh!=None )
 			{
+				if(PickupChanges[i].bNoGlow)
+					Spawn(class'PickupGlowFixer').Setup(P);
 				P.SetStaticMesh(PickupChanges[i].NewMesh);
-				//P.AmbientGlow = 0; // Does not replicate
-				Pickup(P).bOnlyReplicateHidden = false;
+				P.bOnlyReplicateHidden = false;
 			}
 			break;
-		}
-	}
-}
-
-// Temp hack as AmbientGlow is not replicating!
-simulated function Timer()
-{
-	local Pickup P;
-	local int i;
-
-	ForEach AllActors(class'Pickup', P)
-	{
-		for (i = 0; i < UnlitClasses; i++)
-		{
-			if (string(P.Class) == UnlitClassName[i])
-			{
-				P.AmbientGlow = 0;
-				break;
-			}
 		}
 	}
 }
