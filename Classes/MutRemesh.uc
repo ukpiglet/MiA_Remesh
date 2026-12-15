@@ -16,6 +16,7 @@ struct PickupChange
 {
 	var() class<Pickup> PickupClass;
 	var() StaticMesh NewMesh;
+	var() bool bNoGlow;
 };
 
 struct PickupBaseChange
@@ -25,19 +26,28 @@ struct PickupBaseChange
 };
 
 var array<PickupBaseChange> PickupBaseChanges;
-var array<PickupChange> PickupChanges;
+var config array<PickupChange> PickupChanges;
+
+// Temp hack as AmbientGlow is not replicating!
+var String UnlitClassName[64];
+var int UnlitClasses;
 
 // Variables
-var config bool Pickups, PickupBases, MediumHealthHolo, ShieldHolo, SuperShieldHolo, UDamageHolo, CandyCanes, Debug ;
+var config bool Pickups, PickupBases, MediumHealthHolo, ShieldHolo, SuperShieldHolo, UDamageHolo, CandyCanes, Debug;
 
 replication
 {
 	reliable if (Role == ROLE_Authority)
-		Pickups, PickupBases, MediumHealthHolo, ShieldHolo, SuperShieldHolo, UDamageHolo, CandyCanes, Debug;
+		Pickups, PickupBases, MediumHealthHolo, ShieldHolo, SuperShieldHolo, UDamageHolo, CandyCanes, Debug, 
+
+		// Temp hack as AmbientGlow is not replicating!
+		UnlitClasses, UnlitClassName;
 }
 
 simulated function PostBeginPlay()
 {
+	local int i;
+
 	Super.PostBeginPlay();
 	
 	if(Level.NetMode != NM_Client)
@@ -51,6 +61,46 @@ simulated function PostBeginPlay()
 		if (CandyCanes)
 			AddToPackageMap("CandyCane");
 
+		// Pick the required meshes
+		if (CandyCanes)
+		{
+			PickupChanges[0].NewMesh=StaticMesh'CandyCane.Cane.Red';
+			PickupChanges[1].NewMesh=StaticMesh'CandyCane.Cane.Blue';
+		}
+
+		if (MediumHealthHolo)
+		{
+			PickupChanges[2].NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthMediumHologram';
+			PickupChanges[2].bNoGlow=true;
+		}
+
+		if (ShieldHolo)
+		{
+			PickupChanges[3].NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShieldHologram';
+			PickupChanges[3].bNoGlow=true;
+		}
+
+		if (SuperShieldHolo)
+		{
+			PickupChanges[4].NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShieldSuperHologram';
+			PickupChanges[4].bNoGlow=true;
+		}
+
+		if (UDamageHolo)
+		{
+			PickupChanges[5].NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamageHologram';
+			PickupChanges[5].bNoGlow=true;
+		}
+
+		// Temp hack as AmbientGlow is not replicating!
+		for (i=0; i < PickupChanges.Length; i++)
+		{
+			if (PickupChanges[i].bNoGlow)
+			{
+				UnlitClassName[UnlitClasses] = string(PickupChanges[i].PickupClass);
+				UnlitClasses++;
+			}
+		}
 	}
 	else
 	{
@@ -68,28 +118,14 @@ simulated function PostBeginPlay()
 
 simulated function PostNetBeginPlay()
 {
-	
-	// Pick the required meshes
-	if (MediumHealthHolo)
-		PickupChanges[1].NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthMediumHologram';
-
-	if (ShieldHolo)
-		PickupChanges[3].NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShieldHologram';
-
-	if (SuperShieldHolo)
-		PickupChanges[5].NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShieldSuperHologram';
-
-	if (UDamageHolo)
-		PickupChanges[6].NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamageHologram';
-
-	if (CandyCanes)
+	if( Level.NetMode != NM_DedicatedServer)
 	{
-		PickupChanges[0].NewMesh=StaticMesh'CandyCane.Cane.Red';
-		PickupChanges[2].NewMesh=StaticMesh'CandyCane.Cane.Blue';
-	}
+		if (PickupBases )
+			UpdatePickupBases();
 
-	if( Level.NetMode != NM_DedicatedServer && PickupBases )
-		UpdatePickupBases();
+		// Temp hack as AmbientGlow is not replicating!
+		SetTimer(3, false);
+	}
 }
 
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
@@ -110,10 +146,29 @@ final function UpdatePickup( Actor P )
 			if( P.StaticMesh != PickupChanges[i].NewMesh && PickupChanges[i].NewMesh!=None )
 			{
 				P.SetStaticMesh(PickupChanges[i].NewMesh);
+				//P.AmbientGlow = 0; // Does not replicate
 				Pickup(P).bOnlyReplicateHidden = false;
-				//P.AmbientGlow = 0;
 			}
 			break;
+		}
+	}
+}
+
+// Temp hack as AmbientGlow is not replicating!
+simulated function Timer()
+{
+	local Pickup P;
+	local int i;
+
+	ForEach AllActors(class'Pickup', P)
+	{
+		for (i = 0; i < UnlitClasses; i++)
+		{
+			if (string(P.Class) == UnlitClassName[i])
+			{
+				P.AmbientGlow = 0;
+				break;
+			}
 		}
 	}
 }
@@ -182,8 +237,8 @@ static event string GetDescriptionText(string PropName)
 		case "ShieldHolo":
 		case "SuperShieldHolo":
 		case "UDamageHolo":
-								return "Use Hologram version";	
-		case "CandyCanes":		return "CandyCanes";
+								return "Hologram versions, when using default mut configuration";
+		case "CandyCanes":		return "CandyCanes - when using default mut configuration";
 	}
 
 	return Super.GetDescriptionText(PropName);
@@ -200,6 +255,7 @@ defaultproperties
 	UDamageHolo=False
 	CandyCanes=False
 
+// These are not config, as not currently replicated to the client where they are used
 	PickupBaseChanges(0)=(baseClass=Class'XGame.ShieldCharger',NewMesh=StaticMesh'XELUS_VanillaHQ.PickupChargers.ChargerShield')
 	PickupBaseChanges(1)=(baseClass=Class'XGame.UDamageCharger',NewMesh=StaticMesh'XELUS_VanillaHQ.PickupChargers.ChargerShield')
 	PickupBaseChanges(2)=(baseClass=Class'XGame.SuperShieldCharger',NewMesh=StaticMesh'XELUS_VanillaHQ.PickupChargers.ChargerShield')
@@ -207,13 +263,19 @@ defaultproperties
 	PickupBaseChanges(4)=(baseClass=Class'XGame.NewHealthCharger',NewMesh=StaticMesh'XELUS_VanillaHQ.PickupChargers.ChargerHealth')
 	PickupBaseChanges(5)=(baseClass=Class'XGame.SuperHealthCharger',NewMesh=StaticMesh'XELUS_VanillaHQ.PickupChargers.ChargerHealth')
 	PickupBaseChanges(6)=(baseClass=Class'XGame.xWeaponBase',NewMesh=StaticMesh'XELUS_VanillaHQ.PickupChargers.ChargerWeapon')
+	PickupBaseChanges(7)=(baseClass=Class'XGame.WildcardBase',NewMesh=StaticMesh'XELUS_VanillaHQ.Misc.JumpPad')
+
+// These must remain in this order so that Candycane replacements work correctly. If you change these then don't use webadmin Candycane setting
 	PickupChanges(0)=(PickupClass=Class'XPickups.AdrenalinePickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPAdrenaline')
-	PickupChanges(1)=(PickupClass=Class'XPickups.HealthPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthMedium')
-	PickupChanges(2)=(PickupClass=Class'XPickups.MiniHealthPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPMiniHealth')
+	PickupChanges(1)=(PickupClass=Class'XPickups.MiniHealthPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPMiniHealth')
+
+// These must remain in this order so that hologram replacements work correctly. If you change these then don't use webadmin Hssologram settings
+	PickupChanges(2)=(PickupClass=Class'XPickups.HealthPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthMedium')
 	PickupChanges(3)=(PickupClass=Class'XPickups.ShieldPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShield')
-	PickupChanges(4)=(PickupClass=Class'XPickups.SuperHealthPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthSuper')
-	PickupChanges(5)=(PickupClass=Class'XPickups.SuperShieldPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShieldSuper')
-	PickupChanges(6)=(PickupClass=Class'XPickups.UDamagePack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamage')
+	PickupChanges(4)=(PickupClass=Class'XPickups.SuperShieldPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShieldSuper')
+	PickupChanges(5)=(PickupClass=Class'XPickups.UDamagePack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamage')
+	PickupChanges(6)=(PickupClass=Class'XPickups.SuperHealthPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthSuper')
+
 	PickupChanges(7)=(PickupClass=Class'XWeapons.AssaultAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoAssault')
 	PickupChanges(8)=(PickupClass=Class'XWeapons.BioAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoBio')
 	PickupChanges(9)=(PickupClass=Class'XWeapons.FlakAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoFlak')
