@@ -1,7 +1,135 @@
-Quick mut to use Xelus327's rather good meshes               
-By Piglet 2026  https://discord.gg/xjvMaNBh53                
-See: https://www.nexusmods.com/unrealtournament2004/mods/2404
+# [MiA] Remesh
 
-Added candycanes for use at Christmas                        
+By Piglet 2026  https://discord.gg/xjvMaNBh53
+A UT2004 mutator by Piglet that gives pickups and pickup bases a new look, using Xelus327's rather good meshes. 
 
-Yea. I know config could come from server to client. Lazy.   
+Also configurable to use other meshes and pickups of your choice.
+
+## What it can do as a mutator on existing maps
+
+- Re-mesh pickups: health, shields, adrenaline, UDamage and ammo with mesh of your choice.
+- Re-mesh pickup bases with meshes of your choice or hide them entirely.
+- Put pickups you such as Xelus327's health and shield boxes in place of pickup chargers. With config any pickup base can be replaced with any pickup you create.
+
+### With default configuration, webadmin switches to:
+
+- Switch between hologram versions of some pickups.
+- Replace adrenaline and mini health with candy canes.
+
+## Installation
+
+1. Copy `MiA_Remesh.u` to your `System` folder.
+2. Copy `XELUS_VanillaHQ.usx` and `CandyCane.usx` to `StaticMeshes`.
+3. Copy `XELUS_VanillaHQ_TEX.utx` to `Textures`.
+4. Select **[MiA] Remesh** in the mutator list, or add it to the server command line:
+
+```
+?mutator=MiA_Remesh.MutRemesh
+```
+
+The XELUS meshes are from https://www.nexusmods.com/unrealtournament2004/mods/2404
+
+## Settings
+
+Change these in the mutator settings, in WebAdmin (under **ReMesh**) or in `MiA_Remesh.ini`. Changes take effect from the next map.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `Pickups` | True | Re-mesh pickups using the configured replacements |
+| `PickupBases` | True | Re-mesh pickup bases using the configured replacements|
+| `PickupBasesToPickup` | False | Put configured pickups in place of specific charger classes |
+| `MediumHealthHolo` | False | Hologram for medium health (when using default config) |
+| `ShieldHolo` | False | Hologram for the shield  (when using default config)|
+| `SuperShieldHolo` | False | Hologram for the super shield  (when using default config)|
+| `UDamageHolo` | False | Hologram for UDamage  (when using default config)|
+| `CandyCanes` | False | Red canes for adrenaline, blue for mini health (when using default config)|
+| `Debug` | False | Reserved for future use |
+
+
+## Example setups
+
+A `MiA_Remesh.ini` for Christmas:
+
+```ini
+[MiA_Remesh.MutRemesh]
+Pickups=True
+CandyCanes=True
+...
+```
+
+Holograms and box pickups:
+
+```ini
+[MiA_Remesh.MutRemesh]
+PickupBasesToPickup=True
+MediumHealthHolo=True
+ShieldHolo=True
+SuperShieldHolo=True
+UDamageHolo=True
+```
+
+## Advanced configuration
+
+There are three lists. Each entry is one line in the `[MiA_Remesh.MutRemesh]` section.
+
+**If you edit a list, include every entry you want to keep**, as your list replaces the default one.
+
+### PickupChanges: new pickup meshes
+
+```ini
+PickupChanges=(PickupClass=Class'XPickups.AdrenalinePickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPAdrenaline')
+```
+
+- `PickupClass`: the pickup to change.
+- `NewMesh`: its new mesh.
+- `bNoGlow=True`: optional, turns off the pickup's glow.
+
+**Keep the first six entries in this order** if you use the candy cane or hologram settings:
+
+1. Adrenaline
+2. Mini health
+3. Medium health
+4. Shield
+5. Super shield
+6. UDamage
+
+Those settings override the mesh in the matching line.
+
+### PickupBaseChanges: new base meshes
+
+```ini
+PickupBaseChanges=(BaseClassName="XGame.HealthCharger",NewMeshName="XELUS_VanillaHQ.PickupChargers.ChargerHealth",SpawnHeight=-1.0)
+```
+
+- `BaseClassName`: the base to change.
+- `NewMeshName`: its new mesh. Use `""` to hide the base.
+- `SpawnHeight`: height at which the pickup spawns. `-1.0` keeps the normal height.
+
+Up to 32 entries are used.
+
+### BaseWithPickupChanges: boxes on chargers
+
+Used when `PickupBasesToPickup=True`.
+
+```ini
+BaseWithPickupChanges=(BaseClassName="XGame.HealthCharger",NewPickupName="MiA_Remesh.XELUS_HealthBox",RotateBy=8336)
+BaseWithPickupChanges=(BaseClassName="XGame.ShieldCharger",NewPickupName="MiA_Remesh.XELUS_ShieldBox",RotateBy=0)
+BaseWithPickupChanges=(BaseClassName="XGame.SuperShieldCharger",NewPickupName="MiA_Remesh.XELUS_ShieldSuperBox",RotateBy=0)
+```
+
+- `NewPickupName`: the pickup to spawn.
+- `RotateBy`: turns the mesh. 16384 is a quarter turn. HealthChargers are rotated on most maps
+- `bNoGlow=True`: optional, turns off the glow.
+
+The charger itself stays in the map, hidden. Its own pickup is turned off.
+
+To turn off the glow for Xelus327's meshes, it is better to use `XELUS_HealthBoxNoGlow`, `XELUS_ShieldBoxNoGlow` or `XELUS_ShieldSuperBoxNoGlow` as the `NewPickupName`, instead of `bNoGlow=True`.
+
+
+## Credits
+
+- Mutator: Piglet, 2026. Discord: https://discord.gg/xjvMaNBh53
+- Meshes: Xelus327. https://forums.nexusmods.com/profile/127389833-xelus327/
+
+
+
