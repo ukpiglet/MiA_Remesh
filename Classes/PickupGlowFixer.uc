@@ -1,41 +1,50 @@
+// AmbientGlow does not replicate
+// You also need to reload the mesh to get it to take effect, (or somehow update it client side before the mesh is set)
 class PickupGlowFixer extends Actor;
-
 var Pickup Target;
-var bool bDone;
-
 replication
 {
-    reliable if (Role == ROLE_Authority && bNetInitial)
-        Target;
+	reliable if (Role == ROLE_Authority && bNetInitial)
+		Target;
 }
-
 function Setup(Pickup P)
 {
-    Target = P;
-    P.AmbientGlow = 0;
+	Target = P;
+	MakeChange();
+	if (Role == ROLE_Authority)
+		SetTimer(3, True);
 }
-
+function Timer()
+{
+	if (Target == None)
+		Destroy();
+}
 simulated function Tick(float DeltaTime)
 {
-    if (Role == ROLE_Authority)
-    {
-        if (Target == None)
-            Destroy();
-        else
-            Target.AmbientGlow = 0;   // Doesn't replicate, but hey ho....
-    }
-
-    if (Level.NetMode != NM_DedicatedServer && !bDone && Target != None)
-    {
-        Target.AmbientGlow = 0;
-        bDone = true;
-    }
+	if (Role == ROLE_Authority)
+		Disable('Tick');
+	if (Level.NetMode != NM_DedicatedServer && Target != None && Target.AmbientGlow != 0)
+	{
+		MakeChange();
+		Disable('Tick');
+	}
 }
-
+simulated function MakeChange()
+{
+	local StaticMesh M;
+	Target.AmbientGlow = 0;
+	// This toggle required in order to reliably pick up the change in Ambient glow
+	if (Target.DrawType == DT_StaticMesh)
+	{
+		M = Target.StaticMesh;
+		Target.SetStaticMesh(None);
+		Target.SetStaticMesh(M);
+	}
+}
 defaultproperties
 {
-    RemoteRole=ROLE_SimulatedProxy
-    bAlwaysRelevant=True
-    bHidden=True
-    DrawType=DT_None
+	RemoteRole=ROLE_SimulatedProxy
+	bAlwaysRelevant=True
+	bHidden=True
+	DrawType=DT_None
 }

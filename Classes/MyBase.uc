@@ -1,5 +1,4 @@
 class MyBase extends Decoration;
-
 defaultproperties
 {
 	DrawType=DT_StaticMesh
