@@ -9,7 +9,7 @@ Also configurable to use other meshes and pickups of your choice.
 
 - Re-mesh pickups: health, shields, adrenaline, UDamage and ammo with mesh of your choice.
 - Re-mesh pickup bases with meshes of your choice or hide them entirely.
-- Put pickups you such as Xelus327's health and shield boxes in place of pickup chargers. With config any pickup base can be replaced with any pickup you create.
+- Put pickups you want, such as Xelus327's health and shield boxes in place of pickup chargers. With config any pickup base can be replaced with any pickup you create.
 
 ### With default configuration, webadmin switches to:
 
