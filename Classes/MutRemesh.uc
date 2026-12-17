@@ -7,7 +7,9 @@
 class MutRemesh extends Mutator config(MiA_Remesh);
 #exec OBJ LOAD FILE=XELUS_VanillaHQ_TEX.utx
 #exec OBJ LOAD FILE=XELUS_VanillaHQ.usx
-#exec OBJ LOAD FILE=CandyCane.usx
+#exec OBJ LOAD FILE=MIA_CandyCane_TEX.utx
+#exec OBJ LOAD FILE=MIA_CandyCane_SM.usx
+
 // Used on server to create the RI. Used on client to store the found RI for use
 var RemeshReplicationInfo RemeshRI;
 struct PickupChange
@@ -15,6 +17,7 @@ struct PickupChange
 	var string PickupClassName;
 	var string WildClass;
 	var StaticMesh NewMesh;
+	var Material NewMat;
 	var float Drawscale;
 	var vector DrawScale3D;
 	var bool bNoGlow;
@@ -63,13 +66,19 @@ simulated function PostBeginPlay()
 		AddToPackageMap("XELUS_VanillaHQ_TEX");
 		AddToPackageMap("XELUS_VanillaHQ");
 		if (CandyCanes)
-			AddToPackageMap("CandyCane");
+		{
+			AddToPackageMap("MIA_CandyCane_TEX");
+			AddToPackageMap("MIA_CandyCane_SM");
+		}
+
 		// Just to save having to amend the .ini file with the server down for this with default ini. For most changes you'll need to edit the ini.
 		// Pick the required meshes
 		if (CandyCanes)
 		{
-			PickupChanges[0].NewMesh=StaticMesh'CandyCane.Cane.Red';
-			PickupChanges[1].NewMesh=StaticMesh'CandyCane.Cane.Blue';
+			PickupChanges[0].NewMesh=StaticMesh'MiA_CandyCane_SM.v2_CandyCane';
+			PickupChanges[0].NewMat=Shader'MIA_CandyCane_TEX.Cane.SH_v2_RedStripe';
+			PickupChanges[1].NewMesh=StaticMesh'MiA_CandyCane_SM.v2_CandyCane';
+			PickupChanges[1].NewMat=Shader'MIA_CandyCane_TEX.Cane.SH_v2_BlueStripe';
 		}
 		if (MediumHealthHolo)
 		{
@@ -184,17 +193,25 @@ final function UpdatePickup( Pickup P )
 
 				if (PickupChanges[i].Drawscale != 0.0f)
 				{
-					log("Setting "$P.Class.Name@" to Drawscale"@PickupChanges[i].Drawscale);
 					P.SetDrawScale(PickupChanges[i].Drawscale);
 				}
 
 				if (PickupChanges[i].DrawScale3D != vect(0,0,0))
 				{
-					log("Setting "$P.Class.Name@" to DrawScale3D"@PickupChanges[i].DrawScale3D);
 					P.SetDrawScale3D(PickupChanges[i].DrawScale3D);
 				}
 
-				P.SetStaticMesh(PickupChanges[i].NewMesh);
+				if (PickupChanges[i].NewMesh != None)
+					P.SetStaticMesh(PickupChanges[i].NewMesh);
+
+				if (PickupChanges[i].NewMat != None)
+				{
+					// Offline
+					P.Skins.Length = 0;
+					P.Skins[0] = PickupChanges[i].NewMat;
+					// Online
+					P.RepSkin = PickupChanges[i].NewMat;
+				}
 				P.bOnlyReplicateHidden = false;
 				bChanged = true;
 			}
@@ -406,6 +423,7 @@ defaultproperties
 	PickupChanges(13)=(PickupClassName="XWeapons.ShockAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoShock',Drawscale=0.5,Drawscale3D=(X=1,Y=1,Z=1))
 	PickupChanges(14)=(PickupClassName="XWeapons.SniperAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoLightningCell')
 	PickupChanges(15)=(PickupClassName="UTClassic.ClassicSniperAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoSniper')
+	PickupChanges(16)=(PickupClassName="XGame.UDamageReward",WildClass=,NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamageHologram',DrawScale=0.000000,DrawScale3D=(X=0.000000,Y=0.000000,Z=0.000000),bNoGlow=True)
 	bAddToServerPackages=True
 	GroupName="Remesh"
 	FriendlyName="[MiA] Remesh"
