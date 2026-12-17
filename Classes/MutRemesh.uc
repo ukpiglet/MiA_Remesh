@@ -12,9 +12,10 @@ class MutRemesh extends Mutator config(MiA_Remesh);
 var RemeshReplicationInfo RemeshRI;
 struct PickupChange
 {
-	var() class<Pickup> PickupClass;
+	var() string PickupClassName;
 	var() StaticMesh NewMesh;
 	var() bool bNoGlow;
+	var string WildClass;
 };
 struct BaseWithPickup
 {
@@ -135,7 +136,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 				}
 			}
 	}
-	if( Pickups && Pickup(Other)!=None )
+	if( Pickups && Pickup(Other)!=None && !Other.IsA('UTWeaponPickup') )
 		UpdatePickup(Pickup(Other));
 	return true;
 }
@@ -165,9 +166,14 @@ function bool ReplaceBaseWithPickup(xPickupBase Other, string aClassName, float 
 final function UpdatePickup( Pickup P )
 {
 	local int i;
+	local bool bChanged;
+
 	for (i = 0; i < PickupChanges.Length; i++)
 	{
-		if (P.Class == PickupChanges[i].PickupClass)
+		bChanged = false;
+		if (   String(P.Class) == PickupChanges[i].PickupClassName
+		    || (PickupChanges[i].WildClass != "" && string(P.Class.Name) == PickupChanges[i].WildClass )
+		)
 		{
 			if( P.StaticMesh != PickupChanges[i].NewMesh && PickupChanges[i].NewMesh!=None )
 			{
@@ -175,10 +181,15 @@ final function UpdatePickup( Pickup P )
 					Spawn(class'PickupGlowFixer').Setup(P);
 				P.SetStaticMesh(PickupChanges[i].NewMesh);
 				P.bOnlyReplicateHidden = false;
+				bChanged = true;
 			}
 			break;
 		}
 	}
+
+	if (Debug)
+		if (!bChanged)
+			log(name@" ******************* Did not change"@P.class);
 }
 simulated final function bool FindRemeshRI()
 {
@@ -361,23 +372,27 @@ defaultproperties
 //=============================================
 // You can use ",bNoGlow=True" to set AmbientGlow=0, at the expense of having another actor spawned.
 // These must remain in this order so that Candycane replacements work correctly. If you change these then don't use webadmin Candycane setting
-	PickupChanges(0)=(PickupClass=Class'XPickups.AdrenalinePickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPAdrenaline')
-	PickupChanges(1)=(PickupClass=Class'XPickups.MiniHealthPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPMiniHealth')
+	PickupChanges(0)=(PickupClassName="XPickups.AdrenalinePickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPAdrenaline')
+	PickupChanges(1)=(PickupClassName="XPickups.MiniHealthPack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPMiniHealth')
 // These must remain in this order so that hologram replacements work correctly. If you change these then don't use webadmin Hologram settings
-	PickupChanges(2)=(PickupClass=Class'XPickups.HealthPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthMedium')
-	PickupChanges(3)=(PickupClass=Class'XPickups.ShieldPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShield')
-	PickupChanges(4)=(PickupClass=Class'XPickups.SuperShieldPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShieldSuper')
-	PickupChanges(5)=(PickupClass=Class'XPickups.UDamagePack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamage')
-	PickupChanges(6)=(PickupClass=Class'XPickups.SuperHealthPack',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthSuper')
-	PickupChanges(7)=(PickupClass=Class'XWeapons.AssaultAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoAssault')
-	PickupChanges(8)=(PickupClass=Class'XWeapons.BioAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoBio')
-	PickupChanges(9)=(PickupClass=Class'XWeapons.FlakAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoFlak')
-	PickupChanges(10)=(PickupClass=Class'XWeapons.LinkAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoLink')
-	PickupChanges(11)=(PickupClass=Class'XWeapons.MinigunAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoMinigun')
-	PickupChanges(12)=(PickupClass=Class'XWeapons.RocketAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoRockets')
-	PickupChanges(13)=(PickupClass=Class'XWeapons.ShockAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoShock')
-	PickupChanges(14)=(PickupClass=Class'XWeapons.SniperAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoLightningCell')
-	PickupChanges(15)=(PickupClass=Class'UTClassic.ClassicSniperAmmoPickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoSniper')
+	PickupChanges(2)=(PickupClassName="XPickups.HealthPack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthMedium')
+	PickupChanges(3)=(PickupClassName="XPickups.ShieldPack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShield')
+	PickupChanges(4)=(PickupClassName="XPickups.SuperShieldPack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShieldSuper')
+	PickupChanges(5)=(PickupClassName="XPickups.UDamagePack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamage')
+	PickupChanges(6)=(PickupClassName="XPickups.SuperHealthPack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthSuper')
+	PickupChanges(7)=(PickupClassName="XWeapons.AssaultAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoAssault')
+	PickupChanges(8)=(PickupClassName="XWeapons.BioAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoBio')
+	PickupChanges(9)=(PickupClassName="XWeapons.FlakAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoFlak')
+	PickupChanges(10)=(PickupClassName="XWeapons.LinkAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoLink')
+	PickupChanges(11)=(PickupClassName="XWeapons.MinigunAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoMinigun')
+	PickupChanges(12)=(PickupClassName="XWeapons.RocketAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoRockets')
+	PickupChanges(13)=(PickupClassName="XWeapons.ShockAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoShock')
+	PickupChanges(14)=(PickupClassName="XWeapons.SniperAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoLightningCell')
+	PickupChanges(15)=(PickupClassName="UTClassic.ClassicSniperAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoSniper')
+	PickupChanges(16)=(WildClass="SuperAdrenalinePickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPAdrenalineLarge',bNoGlow=False)
+	PickupChanges(17)=(WildClass="SuperDuperHealthPack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthSuper',bNoGlow=True)
+	PickupChanges(18)=(WildClass="SuperDuperShieldPack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShieldHologram',bNoGlow=True)
+	PickupChanges(19)=(WildClass="SuperUDamagePack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamageHologram',bNoGlow=True)
 	bAddToServerPackages=True
 	GroupName="Remesh"
 	FriendlyName="[MiA] Remesh"
