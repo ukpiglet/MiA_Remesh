@@ -77,12 +77,17 @@ There are three lists. Each entry is one line in the `[MiA_Remesh.MutRemesh]` se
 ### PickupChanges: new pickup meshes
 
 ```ini
-PickupChanges=(PickupClass=Class'XPickups.AdrenalinePickup',NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPAdrenaline')
+PickupChanges=(PickupClassName="XPickups.AdrenalinePickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPAdrenaline')
+PickupChanges=(WildClass="SuperDuperHealthPack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthSuper',bNoGlow=True)
 ```
 
-- `PickupClass`: the pickup to change.
+- `PickupClass`: the exact class pickup to change, or:
+- `WildClass` : the pickup Class name - for example "SuperDuperHealthPack" for an embedded MyLevel.SuperDuperHealthPack
 - `NewMesh`: its new mesh.
+- `Drawscale`: optional, sets the draw scale of the new mesh
+- `DrawScale3D`: optional, sets the 3d scale of the new mesh
 - `bNoGlow=True`: optional, turns off the pickup's glow.
+
 
 **Keep the first six entries in this order** if you use the candy cane or hologram settings:
 
@@ -117,6 +122,7 @@ BaseWithPickupChanges=(BaseClassName="XGame.ShieldCharger",NewPickupName="MiA_Re
 BaseWithPickupChanges=(BaseClassName="XGame.SuperShieldCharger",NewPickupName="MiA_Remesh.XELUS_ShieldSuperBox",RotateBy=0)
 ```
 
+- `BaseClassName`: the base to change.
 - `NewPickupName`: the pickup to spawn.
 - `RotateBy`: turns the mesh. 16384 is a quarter turn. HealthChargers are rotated on most maps
 - `bNoGlow=True`: optional, turns off the glow.

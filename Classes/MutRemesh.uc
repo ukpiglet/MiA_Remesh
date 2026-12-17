@@ -16,6 +16,8 @@ struct PickupChange
 	var() StaticMesh NewMesh;
 	var() bool bNoGlow;
 	var string WildClass;
+	var float Drawscale;
+	var vector DrawScale3D;
 };
 struct BaseWithPickup
 {
@@ -179,6 +181,19 @@ final function UpdatePickup( Pickup P )
 			{
 				if(PickupChanges[i].bNoGlow)
 					Spawn(class'PickupGlowFixer').Setup(P);
+
+				if (PickupChanges[i].Drawscale != 0.0f)
+				{
+					log("Setting "$P.Class.Name@" to Drawscale"@PickupChanges[i].Drawscale);
+					P.SetDrawScale(PickupChanges[i].Drawscale);
+				}
+
+				if (PickupChanges[i].DrawScale3D != vect(0,0,0))
+				{
+					log("Setting "$P.Class.Name@" to DrawScale3D"@PickupChanges[i].DrawScale3D);
+					P.SetDrawScale3D(PickupChanges[i].DrawScale3D);
+				}
+
 				P.SetStaticMesh(PickupChanges[i].NewMesh);
 				P.bOnlyReplicateHidden = false;
 				bChanged = true;
@@ -365,8 +380,10 @@ defaultproperties
 	//PickupBaseChanges(3)=(BaseClassName="XGame.HealthCharger",NewMeshName=,SpawnHeight=-1.000000)
 	PickupBaseChanges(4)=(baseClassName="XGame.NewHealthCharger",NewMeshName="XELUS_VanillaHQ.PickupChargers.ChargerHealth",SpawnHeight=-1.0)
 	PickupBaseChanges(5)=(baseClassName="XGame.SuperHealthCharger",NewMeshName="XELUS_VanillaHQ.PickupChargers.ChargerHealth",SpawnHeight=-1.0)
-	PickupBaseChanges(6)=(baseClassName="XGame.xWeaponBase",NewMeshName="XELUS_VanillaHQ.PickupChargers.ChargerWeapon",SpawnHeight=-1.0)
-	PickupBaseChanges(7)=(baseClassName="XGame.WildcardBase",NewMeshName="XELUS_VanillaHQ.Misc.JumpPad",SpawnHeight=-1.0)
+	PickupBaseChanges(6)=(baseClassName="XGame.NewSuperHealthCharger",NewMeshName="XELUS_VanillaHQ.PickupChargers.ChargerHealth",SpawnHeight=-1.0)
+	PickupBaseChanges(7)=(baseClassName="XGame.xWeaponBase",NewMeshName="XELUS_VanillaHQ.PickupChargers.ChargerWeapon",SpawnHeight=-1.0)
+	PickupBaseChanges(8)=(baseClassName="XGame.NewWeaponBase",NewMeshName="XELUS_VanillaHQ.PickupChargers.ChargerWeapon",SpawnHeight=-1.0)
+	PickupBaseChanges(9)=(baseClassName="XGame.WildcardBase",NewMeshName="XELUS_VanillaHQ.Misc.JumpPad",SpawnHeight=-1.0)
 //=============================================
 // Change the mesh of pickups.
 //=============================================
@@ -386,13 +403,9 @@ defaultproperties
 	PickupChanges(10)=(PickupClassName="XWeapons.LinkAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoLink')
 	PickupChanges(11)=(PickupClassName="XWeapons.MinigunAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoMinigun')
 	PickupChanges(12)=(PickupClassName="XWeapons.RocketAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoRockets')
-	PickupChanges(13)=(PickupClassName="XWeapons.ShockAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoShock')
+	PickupChanges(13)=(PickupClassName="XWeapons.ShockAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoShock',Drawscale=0.5,Drawscale3D=(X=1,Y=1,Z=1))
 	PickupChanges(14)=(PickupClassName="XWeapons.SniperAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoLightningCell')
 	PickupChanges(15)=(PickupClassName="UTClassic.ClassicSniperAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoSniper')
-	PickupChanges(16)=(WildClass="SuperAdrenalinePickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPAdrenalineLarge',bNoGlow=False)
-	PickupChanges(17)=(WildClass="SuperDuperHealthPack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPHealthSuper',bNoGlow=True)
-	PickupChanges(18)=(WildClass="SuperDuperShieldPack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPShieldHologram',bNoGlow=True)
-	PickupChanges(19)=(WildClass="SuperUDamagePack",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamageHologram',bNoGlow=True)
 	bAddToServerPackages=True
 	GroupName="Remesh"
 	FriendlyName="[MiA] Remesh"
