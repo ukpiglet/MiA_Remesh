@@ -12,24 +12,24 @@ class MutRemesh extends Mutator config(MiA_Remesh);
 var RemeshReplicationInfo RemeshRI;
 struct PickupChange
 {
-	var() string PickupClassName;
-	var() StaticMesh NewMesh;
-	var() bool bNoGlow;
+	var string PickupClassName;
 	var string WildClass;
+	var StaticMesh NewMesh;
 	var float Drawscale;
 	var vector DrawScale3D;
+	var bool bNoGlow;
 };
 struct BaseWithPickup
 {
-	var() string BaseClassName;
-	var() string NewPickupName;
+	var string BaseClassName;
+	var string NewPickupName;
 	var float RotateBy;
-	var() bool bNoGlow;
+	var bool bNoGlow;
 };
 struct PickupBaseChange
 {
-	var() string BaseClassName;
-	var() string NewMeshName;
+	var string BaseClassName;
+	var string NewMeshName;
 	var float SpawnHeight;
 };
 struct ResolvedPickupBaseChange
