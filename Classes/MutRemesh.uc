@@ -12,6 +12,7 @@ class MutRemesh extends Mutator config(MiA_Remesh);
 
 // Used on server to create the RI. Used on client to store the found RI for use
 var RemeshReplicationInfo RemeshRI;
+
 struct PickupChange
 {
 	var string PickupClassName;
@@ -22,6 +23,7 @@ struct PickupChange
 	var vector DrawScale3D;
 	var bool bNoGlow;
 };
+
 struct BaseWithPickup
 {
 	var string BaseClassName;
@@ -29,12 +31,14 @@ struct BaseWithPickup
 	var float RotateBy;
 	var bool bNoGlow;
 };
+
 struct PickupBaseChange
 {
 	var string BaseClassName;
 	var string NewMeshName;
 	var float SpawnHeight;
 };
+
 struct ResolvedPickupBaseChange
 {
 	var class<xPickupBase> BaseClass;
@@ -51,20 +55,34 @@ var config array<PickupChange> PickupChanges;
 
 // Variables
 var config bool Pickups, PickupBases, Lockers, PickupBasesToPickup, MediumHealthHolo, ShieldHolo, SuperShieldHolo, UDamageHolo, CandyCanes, Debug;
+var config string FlagBaseName;
+
+var bool CTF;
+var bool PickupBasesDone, FlagBasesDone;
+var int FlagBaseCount;
+var config int FlagBaseYawOffset, FlagBaseAmbientGlow;
+var config float FlagBaseDrawscale, FlagBasePrePivotZ;
+
 replication
 {
 	reliable if (Role == ROLE_Authority)
-		PickupBases, Lockers, Debug;
+		CTF, PickupBases, Lockers, FlagBaseName, FlagBaseDrawscale, FlagBasePrePivotZ, FlagBaseYawOffset, FlagBaseAmbientGlow, Debug;
 }
+
 simulated function PostBeginPlay()
 {
 	local int i;
 	Super.PostBeginPlay();
+
 	if(Level.NetMode != NM_Client)
 	{
+		if (Level.Game.IsA('xCTFGame'))
+			CTF = True;
+
 		log("###############################################");
 		log("#      MiA_Remesh.RemeshMut                   #");
 		log("###############################################");
+
 		AddToPackageMap("XELUS_VanillaHQ_TEX");
 		AddToPackageMap("XELUS_VanillaHQ");
 		if (CandyCanes)
@@ -130,15 +148,25 @@ simulated function PostBeginPlay()
 		Debug = false;
 	}
 }
+
 simulated function PostNetBeginPlay()
 {
+	local bool TimerNeeded;
+
 	// The mesh part is needed client side. The spawnheight is needed Serverside
-	if (PickupBases )
-			Timer();
+	if (PickupBases)
+		TimerNeeded=True;
 
 	if (Lockers)
 		UpdateLockers();
+
+	if (FlagBaseName != "" && CTF)
+		TimerNeeded = True;
+
+	if (TimerNeeded)
+		SetTimer(0.1, false);
 }
+
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 {
 	local int i;
@@ -158,6 +186,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 		UpdatePickup(Pickup(Other));
 	return true;
 }
+
 function bool ReplaceBaseWithPickup(xPickupBase Other, string aClassName, float someRotation, bool bNoGlow)
 {
 	local Pickup P;
@@ -178,9 +207,10 @@ function bool ReplaceBaseWithPickup(xPickupBase Other, string aClassName, float 
 		Other.PowerUp = none;
 		return false;
 	}
-	log("Could not spawn a "$aClassName);
+	log(name@"Warning: Could not spawn a "$aClassName);
 	return true;
 }
+
 final function UpdatePickup( Pickup P )
 {
 	local int i;
@@ -230,6 +260,7 @@ final function UpdatePickup( Pickup P )
 		if (!bChanged)
 			log(name@" ******************* Did not change"@P.class);
 }
+
 simulated final function bool FindRemeshRI()
 {
 	if (RemeshRI != None)
@@ -238,26 +269,43 @@ simulated final function bool FindRemeshRI()
 		return true;
 	return false;
 }
+
 simulated function timer()
 {
 	local int NumBaseClasses;
-	if (RemeshRI == None && !FindRemeshRI())
+
+	// Update flag bases on the client, and rotate them to point to their opposite flag when done
+	if (CTF && !FlagBasesDone && FlagBaseName != "" && Level.NetMode != NM_DedicatedServer)
 	{
-		//log(name@"Wait: Cannot find replicated pickup configuration");
-		SetTimer(0.1, false);
+		UpdateFlagBases();
+		if (!FlagBasesDone)
+			SetTimer(0.1, false);
+		else
+			AimBases();
 	}
-	else
-		if (!RemeshRI.HasReceivedPickupBaseChanges())
+
+	if (PickupBases && !PickupBasesDone)
+	{
+		if (RemeshRI == None && !FindRemeshRI())
 		{
-			//log(name@"Wait: replication has not completed");
+			//log(name@"Wait: Cannot find replicated pickup configuration");
 			SetTimer(0.1, false);
 		}
 		else
-		{
-			NumBaseClasses = ResolvePickupBaseChanges();
-			if (NumBaseClasses > 0)
-				UpdatePickupBases();
-		}
+			if (!RemeshRI.HasReceivedPickupBaseChanges())
+			{
+				//log(name@"Wait: replication has not completed");
+				SetTimer(0.1, false);
+			}
+			else
+			{
+				NumBaseClasses = ResolvePickupBaseChanges();
+				if (NumBaseClasses > 0){
+					UpdatePickupBases();
+					PickupBasesDone = True;
+				}
+			}
+	}
 }
 
 // Note this will change all lockers and subclasses of locker. It could be changed to limit the range
@@ -277,6 +325,125 @@ simulated final function UpdateLockers()
 			X.SetStaticMesh(None);
 	}
 }
+
+simulated final function UpdateFlagBases()
+{
+	local xCTFBase FB;
+	local StaticMesh SM;
+	local vector HitLoc, HitNorm, End;
+
+	SM = StaticMesh(DynamicLoadObject(FlagBaseName, class'StaticMesh', true));
+
+	if (SM != None)
+	{
+		ForEach AllActors(class'xCTFBase', FB)
+		{
+			if (FB.bHidden)
+				Continue;
+
+			FB.Skins.Length = 0;
+			FB.SetStaticMesh(SM);
+			if (FlagBaseDrawscale != 0)
+				FB.SetDrawScale(FlagBaseDrawscale);
+
+			FB.PrePivot = vect(0,0,1) * (FlagBasePrePivotZ / FB.DrawScale);
+			FB.AmbientGlow = FlagBaseAmbientGlow;
+
+			End = FB.Owner.Location - vect(0,0,500);	// Trace down from the xRealCTFBase subclass owner as this is central (the FB is spawned with an offset prepivot)
+
+			// Get its pivot point to the ground (note some pivot points are in very odd places!)
+			if (Trace(HitLoc, HitNorm, End, FB.Owner.Location, false) != None) // false = trace world geometry, not ordinary actors
+				FB.SetLocation(HitLoc);
+
+			if( ++FlagBaseCount >= 2)	// If more than 2 then you can hope to be lucky in timing :D
+				FlagbasesDone = True;
+		}
+	}
+	else
+	{
+		log(name@"Error: Could not load static mesh: FlagBaseName="$FlagBaseName);
+		FlagbasesDone = True; // to drop out
+	}
+}
+
+// Start Rotate flag base meshes to face each other, using FlagBaseYawOffset as offset rotation to start
+
+simulated function vector Flat(vector V)
+{
+    V.Z = 0;
+    return V;
+}
+
+simulated function AimBases()
+{
+    local xRedFlagBase R;
+    local xBlueFlagBase B, Best;
+    local array<xBlueFlagBase> Used;
+    local vector RedSum, BlueSum, Center, N, Point, Plane;
+    local float Err, BestErr;
+    local int i, NumRed, NumBlue;
+
+    foreach AllActors(class'xRedFlagBase', R)
+    {
+        RedSum += Flat(R.Location);
+        NumRed++;
+    }
+    foreach AllActors(class'xBlueFlagBase', B)
+    {
+        BlueSum += Flat(B.Location);
+        NumBlue++;
+    }
+    if (NumRed == 0 || NumBlue == 0)
+        return;
+
+    Center = (RedSum + BlueSum) / (NumRed + NumBlue);
+    N = Normal(BlueSum / NumBlue - RedSum / NumRed);
+
+    foreach AllActors(class'xRedFlagBase', R)
+    {
+        Point = 2 * Center - Flat(R.Location);   // 180 degree symmetry
+        Plane = Flat(R.Location) - 2 * ((Flat(R.Location) - Center) dot N) * N;   // mirror
+
+        Best = None;
+        foreach AllActors(class'xBlueFlagBase', B)
+        {
+            for (i = 0; i < Used.Length; i++)
+                if (Used[i] == B)
+                    break;
+            if (i < Used.Length)
+                continue;
+
+            Err = FMin(VSize(Flat(B.Location) - Point), VSize(Flat(B.Location) - Plane));
+            if (Best == None || Err < BestErr)
+            {
+                Best = B;
+                BestErr = Err;
+            }
+        }
+
+        if (Best != None)
+        {
+            Used[Used.Length] = Best;
+            Face(R, Best);
+            Face(Best, R);
+        }
+    }
+}
+
+simulated function Face(Actor From, Actor Target)
+{
+    local xCTFBase C;
+    local rotator Rot;
+
+    Rot = rotator(Flat(Target.Location - From.Location));
+    Rot.Yaw += FlagBaseYawOffset;
+
+    foreach DynamicActors(class'XGame.xCTFBase', C)
+        if (C.Owner == From)
+            C.SetRotation(Rot);
+}
+
+// End Rotate flag base meshes
 
 simulated final function UpdatePickupBases()
 {
@@ -322,6 +489,7 @@ simulated final function UpdatePickupBases()
 		}
 	}
 }
+
 // Copy info in from the replicated PickupBase data
 simulated function int ResolvePickupBaseChanges()
 {
@@ -357,6 +525,7 @@ simulated function int ResolvePickupBaseChanges()
 	}
 	return NumResolvedPickupBaseChanges;
 }
+
 static function FillPlayInfo(PlayInfo PlayInfo)
 {
 	local byte Weight;
@@ -371,8 +540,14 @@ static function FillPlayInfo(PlayInfo PlayInfo)
 	PlayInfo.AddSetting("ReMesh", "SuperShieldHolo", "SuperShield uses Holo", 0, Weight++, "Check");
 	PlayInfo.AddSetting("ReMesh", "UDamageHolo", "UDamage uses Holo", 0, Weight++, "Check");
 	PlayInfo.AddSetting("ReMesh", "CandyCanes", "Use CandyCanes", 0, Weight++, "Check");
+	PlayInfo.AddSetting("ReMesh", "FlagBaseName", "FlagBaseMesh name", 0, Weight++, "Text", "90");
+	PlayInfo.AddSetting("ReMesh", "FlagBaseDrawscale", "Flag base drawscale", 0, Weight++, "Text", "5;0:5");
+	PlayInfo.AddSetting("ReMesh", "FlagBaseYawOffset", "Flag base rotation value",  0, Weight++, "Text", "5;-99999:99999");
+	PlayInfo.AddSetting("ReMesh", "FlagBasePrePivotZ", "Flag base Z adjustment",  0, Weight++, "Text", "5;-99999:99999");
+	PlayInfo.AddSetting("ReMesh", "FlagBaseAmbientGlow", "Flag base ambient glow",  0, Weight++, "Text", "5;0:255");
 	PlayInfo.AddSetting("ReMesh", "Debug", "Debug", 0, Weight++, "Check");
 }
+
 static event string GetDescriptionText(string PropName)
 {
 	switch (PropName)
@@ -388,6 +563,11 @@ static event string GetDescriptionText(string PropName)
 		case "UDamageHolo":
 									return "Hologram versions, when using default mut configuration";
 		case "CandyCanes":			return "CandyCanes - when using default mut configuration";
+		case "FlagBaseName":		return "Flag base name";
+		case "FlagBaseDrawscale":	return "Flag base drawscale (zero for no scale)";
+		case "FlagBaseYawOffset":	return "Flag base rotation (zero for none) - e.g. 16384, 32768 or -16384 -  for 90, 180 or 270 degrees";
+		case "FlagBasePrePivotZ":	return "Flag base Z adjustment (zero for none) to move pivot. Positive number is down. Negative, up";
+		case "FlagBaseAmbientGlow":	return "Flag base ambient glow";
 	}
 	return Super.GetDescriptionText(PropName);
 }
@@ -397,6 +577,10 @@ defaultproperties
 	PickupBases=True
 	Lockers=True
 	PickupBasesToPickup=False
+	FlagBaseName=""
+	FlagBaseYawOffset=
+	FlagBaseDrawscale=0.0;
+	FlagBasePrePivotZ=0.0;
 	Debug=False
 	MediumHealthHolo=False
 	ShieldHolo=False

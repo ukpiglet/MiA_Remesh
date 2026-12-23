@@ -1,4 +1,5 @@
 class RemeshReplicationInfo extends ReplicationInfo;
+
 struct PickupBaseChange
 {
 	var string BaseClassName;
@@ -6,9 +7,11 @@ struct PickupBaseChange
 	var float SpawnHeight;
 	var bool bReceived;
 };
+
 var PickupBaseChange ReplicatedPickupBaseChanges[32];
 var int NumPickupBaseChanges;
 var bool bReplicationComplete;
+
 replication
 {
 	reliable if (Role == ROLE_Authority)
@@ -16,6 +19,7 @@ replication
 		NumPickupBaseChanges,
 		bReplicationComplete;
 }
+
 // Server
 function SetPickupBaseChange(int Index, string BaseClassName, string NewMeshName, float SpawnHeight)
 {
@@ -24,6 +28,7 @@ function SetPickupBaseChange(int Index, string BaseClassName, string NewMeshName
 	ReplicatedPickupBaseChanges[Index].SpawnHeight   = SpawnHeight;
 	ReplicatedPickupBaseChanges[Index].bReceived     = true;
 }
+
 // Client
 simulated function GetPickupBaseChange(int Index, out string BaseClassName, out string NewMeshName, out float SpawnHeight)
 {
@@ -31,6 +36,7 @@ simulated function GetPickupBaseChange(int Index, out string BaseClassName, out 
 	NewMeshName = ReplicatedPickupBaseChanges[Index].NewMeshName;
 	SpawnHeight = ReplicatedPickupBaseChanges[Index].SpawnHeight;
 }
+
 simulated function bool HasReceivedPickupBaseChanges()
 {
 	local int i;
@@ -43,6 +49,7 @@ simulated function bool HasReceivedPickupBaseChanges()
 	}
 	return true;
 }
+
 defaultproperties
 {
 	bAlwaysRelevant=True
