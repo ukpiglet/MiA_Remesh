@@ -44,17 +44,30 @@ Change these in the mutator settings, in WebAdmin (under **ReMesh**) or in `MiA_
 | `SuperShieldHolo` | False | Hologram for the super shield  (when using default config)|
 | `UDamageHolo` | False | Hologram for UDamage  (when using default config)|
 | `CandyCanes` | False | Red canes for adrenaline, blue for mini health (when using default config)|
+| `FlagBaseName` | "" | Package.staticmesh name of the staticmesh you want to use. Blank to leave bases unchanged |
+| `FlagBaseDrawscale` | (unchanged) | DrawScale to use for the staticmesh you specivied. Zero to leave as per stock base drawscale |
+| `FlagBasePrePivotZ` | (unchanged) | Z height to adjust the static mesh. Zero to leave at the mesh's pivot point. Set positive value to move down and negative to move up|
+| `FlagBaseAmbientGlow` | (unchanged) | AmbientGlow value for the static mesh. Zero to 255|
 | `Debug` | False | Reserved for future use |
 
 
 ## Example setups
 
+
 A `MiA_Remesh.ini` for Christmas:
+
+Note: AS_Decos.ExplodingBarrel has pivot point half way down the mesh, so by default is half buried in the ground. Used raised 10 units up it looks like a pot when Christmas tree flag replacement is done.
 
 ```ini
 [MiA_Remesh.MutRemesh]
 Pickups=True
 CandyCanes=True
+
+FlagBaseName=AS_Decos.ExplodingBarrel
+FlagBaseYawOffset=16384
+FlagBaseDrawscale=1.000000
+FlagBaseAmbientGlow=100
+FlagBasePrePivotZ=-5.0
 ...
 ```
 
