@@ -1,4 +1,4 @@
-# [MiA] Remesh
+# [MiA] Remesh for XELUS - Remesh v1.3 StaticMeshes and textures
 
 By Piglet 2026  https://discord.gg/xjvMaNBh53
 A UT2004 mutator by Piglet that gives pickups and pickup bases a new look, using Xelus327's rather good meshes. 
@@ -37,6 +37,7 @@ Change these in the mutator settings, in WebAdmin (under **ReMesh**) or in `MiA_
 |---|---|---|
 | `Pickups` | True | Re-mesh pickups using the configured replacements |
 | `PickupBases` | True | Re-mesh pickup bases using the configured replacements|
+| `Lockers` | True | Re-mesh Lockers |
 | `PickupBasesToPickup` | False | Put configured pickups in place of specific charger classes |
 | `MediumHealthHolo` | False | Hologram for medium health (when using default config) |
 | `ShieldHolo` | False | Hologram for the shield  (when using default config)|
@@ -83,7 +84,8 @@ PickupChanges=(WildClass="SuperDuperHealthPack",NewMesh=StaticMesh'XELUS_Vanilla
 
 - `PickupClass`: the exact class pickup to change, or:
 - `WildClass` : the pickup Class name - for example "SuperDuperHealthPack" for an embedded MyLevel.SuperDuperHealthPack
-- `NewMesh`: its new mesh.
+- `NewMesh`: optional, specifies its new mesh.
+- `NewMat`: optional, specifies its new material.
 - `Drawscale`: optional, sets the draw scale of the new mesh
 - `DrawScale3D`: optional, sets the 3d scale of the new mesh
 - `bNoGlow=True`: optional, turns off the pickup's glow.

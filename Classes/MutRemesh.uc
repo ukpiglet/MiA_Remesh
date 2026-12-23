@@ -41,18 +41,20 @@ struct ResolvedPickupBaseChange
 	var StaticMesh NewMesh;
 	var float SpawnHeight;
 };
+
 var ResolvedPickupBaseChange ResolvedPickupBaseChanges[32];
 var int NumResolvedPickupBaseChanges;
 // You can't have more than 32 bases without changing the arrays
 var config array<PickupBaseChange> PickupBaseChanges;
 var config array<BaseWithPickup> BaseWithPickupChanges;
 var config array<PickupChange> PickupChanges;
+
 // Variables
-var config bool Pickups, PickupBases, PickupBasesToPickup, MediumHealthHolo, ShieldHolo, SuperShieldHolo, UDamageHolo, CandyCanes, Debug;
+var config bool Pickups, PickupBases, Lockers, PickupBasesToPickup, MediumHealthHolo, ShieldHolo, SuperShieldHolo, UDamageHolo, CandyCanes, Debug;
 replication
 {
 	reliable if (Role == ROLE_Authority)
-		PickupBases, Debug;
+		PickupBases, Lockers, Debug;
 }
 simulated function PostBeginPlay()
 {
@@ -124,6 +126,7 @@ simulated function PostBeginPlay()
 	{
 		// Runs on client. Server only replicates them as true if set, not false
 		PickupBases = false;
+		Lockers = false;
 		Debug = false;
 	}
 }
@@ -132,10 +135,14 @@ simulated function PostNetBeginPlay()
 	// The mesh part is needed client side. The spawnheight is needed Serverside
 	if (PickupBases )
 			Timer();
+
+	if (Lockers)
+		UpdateLockers();
 }
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 {
 	local int i;
+
 	if (Other.IsA('xPickupBase'))
 	{
 		if (PickupBasesToPickup)
@@ -252,6 +259,25 @@ simulated function timer()
 				UpdatePickupBases();
 		}
 }
+
+// Note this will change all lockers and subclasses of locker. It could be changed to limit the range
+simulated final function UpdateLockers()
+{
+	local WeaponLocker X;
+	local xLocker XL;
+
+	ForEach AllActors(class'WeaponLocker', X)
+	{
+		if (X.bHidden)
+			Continue;
+
+		XL = Spawn(class'xLocker', X,, X.Location, X.Rotation);
+
+		if (XL != None)
+			X.SetStaticMesh(None);
+	}
+}
+
 simulated final function UpdatePickupBases()
 {
 	local xPickupBase X;
@@ -338,6 +364,7 @@ static function FillPlayInfo(PlayInfo PlayInfo)
 	Super.FillPlayInfo(PlayInfo);
 	PlayInfo.AddSetting("ReMesh", "Pickups", "Re-Mesh Pickups", 0, Weight++, "Check");
 	PlayInfo.AddSetting("ReMesh", "PickupBases", "Re-Mesh PickupBases", 0, Weight++, "Check");
+	PlayInfo.AddSetting("ReMesh", "Lockers", "Re-Mesh Lockers", 0, Weight++, "Check");
 	PlayInfo.AddSetting("ReMesh", "PickupBasesToPickup", "Swap pickupBases to specified pickups", 0, Weight++, "Check");
 	PlayInfo.AddSetting("ReMesh", "MediumHealthHolo", "Medium Health uses Holo", 0, Weight++, "Check");
 	PlayInfo.AddSetting("ReMesh", "ShieldHolo", "Shield uses Holo", 0, Weight++, "Check");
@@ -352,6 +379,7 @@ static event string GetDescriptionText(string PropName)
 	{
 		case "Pickups":				return "Re-Mesh Pickups";
 		case "PickupBases":			return "Re-Mesh PickupBases";
+		case "Lockers":				return "Re-Mesh Lockers";
 		case "PickupBasesToPickup":	return "Turn off configured pickup bases and add pickups instead";
 		case "Debug":				return "Debug on/off";
 		case "MediumHealthHolo":
@@ -367,6 +395,7 @@ defaultproperties
 {
 	Pickups=True
 	PickupBases=True
+	Lockers=True
 	PickupBasesToPickup=False
 	Debug=False
 	MediumHealthHolo=False
@@ -386,6 +415,7 @@ defaultproperties
 	//BaseWithPickupChanges(0)=(BaseClassName="XGame.HealthCharger",NewPickupName="MiA_Remesh.XELUS_HealthBoxNoGlow",RotateBy=8336)
 	//BaseWithPickupChanges(1)=(BaseClassName="XGame.ShieldCharger",NewPickupName="MiA_Remesh.XELUS_ShieldBoxNoGlow",RotateBy=0)
 	//BaseWithPickupChanges(2)=(BaseClassName="XGame.SuperShieldCharger",NewPickupName="MiA_Remesh.XELUS_ShieldSuperBoxNoGlow",RotateBy=0)
+
 //=============================================
 // Change of pickup base mesh
 //=============================================
@@ -401,6 +431,7 @@ defaultproperties
 	PickupBaseChanges(7)=(baseClassName="XGame.xWeaponBase",NewMeshName="XELUS_VanillaHQ.PickupChargers.ChargerWeapon",SpawnHeight=-1.0)
 	PickupBaseChanges(8)=(baseClassName="XGame.NewWeaponBase",NewMeshName="XELUS_VanillaHQ.PickupChargers.ChargerWeapon",SpawnHeight=-1.0)
 	PickupBaseChanges(9)=(baseClassName="XGame.WildcardBase",NewMeshName="XELUS_VanillaHQ.Misc.JumpPad",SpawnHeight=-1.0)
+
 //=============================================
 // Change the mesh of pickups.
 //=============================================
@@ -424,10 +455,14 @@ defaultproperties
 	PickupChanges(14)=(PickupClassName="XWeapons.SniperAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoLightningCell')
 	PickupChanges(15)=(PickupClassName="UTClassic.ClassicSniperAmmoPickup",NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoSniper')
 	PickupChanges(16)=(PickupClassName="XGame.UDamageReward",WildClass=,NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.PICKUPUDamageHologram',DrawScale=0.000000,DrawScale3D=(X=0.000000,Y=0.000000,Z=0.000000),bNoGlow=True)
+	PickupChanges(17)=(PickupClassName="Onslaught.ONSAVRiLAmmoPickup",WildClass=,NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoAVRIL',DrawScale=0.000000,DrawScale3D=(X=0.000000,Y=0.000000,Z=0.000000),bNoGlow=False)
+	PickupChanges(18)=(PickupClassName="Onslaught.ONSGrenadeAmmoPickup",WildClass=,NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoGrenadeLauncher',DrawScale=0.000000,DrawScale3D=(X=0.000000,Y=0.000000,Z=0.000000),bNoGlow=False)
+	PickupChanges(19)=(PickupClassName="Onslaught.ONSMineAmmoPickup",WildClass=,NewMesh=StaticMesh'XELUS_VanillaHQ.Pickups.AmmoMineLayer',DrawScale=0.000000,DrawScale3D=(X=0.000000,Y=0.000000,Z=0.000000),bNoGlow=False)
+
 	bAddToServerPackages=True
 	GroupName="Remesh"
 	FriendlyName="[MiA] Remesh"
-	Description="Replaces pickup bases and pickups with Xelus327's rather good meshes. Configurable for other replacements"
+	Description="Replaces pickup bases and pickups with Xelus327's rather good meshes v1.3. Configurable for other replacements"
 	bAlwaysRelevant=True
 	RemoteRole=ROLE_SimulatedProxy
 }
